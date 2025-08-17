@@ -1,4 +1,3 @@
-
 ;; title: ArtVault
 ;; version: 1.0.0
 ;; summary: Synthetic assets smart contract for fine art and collectibles price exposure
@@ -53,6 +52,13 @@
 
 ;; Oracle operators authorized to update prices
 (define-map oracle-operators principal bool)
+
+;; private functions
+
+;; Check if contract is not in emergency shutdown
+(define-private (check-not-shutdown)
+  (not (var-get emergency-shutdown))
+)
 
 ;; public functions
 
@@ -110,7 +116,7 @@
 )
 
 ;; Emergency shutdown (owner only)
-(define-public (emergency-shutdown)
+(define-public (emergency-shutdown-toggle)
   (begin
     (asserts! (is-eq tx-sender (var-get contract-owner)) ERR-OWNER-ONLY)
     (var-set emergency-shutdown true)
@@ -127,7 +133,7 @@
     ))
   )
     (asserts! (> amount u0) ERR-INVALID-AMOUNT)
-    (asserts! (not (var-get emergency-shutdown)) ERR-NOT-AUTHORIZED)
+    (asserts! (check-not-shutdown) ERR-NOT-AUTHORIZED)
     
     ;; Transfer STX to contract
     (try! (stx-transfer? amount tx-sender (as-contract tx-sender)))
@@ -159,7 +165,7 @@
     (required-collateral (/ (* amount asset-price COLLATERAL-RATIO) BASIS-POINTS))
   )
     (asserts! (> amount u0) ERR-INVALID-AMOUNT)
-    (asserts! (not (var-get emergency-shutdown)) ERR-NOT-AUTHORIZED)
+    (asserts! (check-not-shutdown) ERR-NOT-AUTHORIZED)
     (asserts! (get is-active (unwrap! asset-data ERR-ASSET-NOT-FOUND)) ERR-ASSET-NOT-FOUND)
     
     ;; Check collateral is sufficient
@@ -246,7 +252,6 @@
   )
 )
 
-
 ;; read only functions
 
 ;; Get asset information
@@ -272,7 +277,6 @@
 (define-read-only (get-total-supply)
   (ft-get-supply syn-art)
 )
-
 
 ;; Calculate collateral ratio for a user
 (define-read-only (get-collateral-ratio (user principal))
@@ -301,6 +305,3 @@
     )
   )
 )
-
-
-;; private functions
